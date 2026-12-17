@@ -32,4 +32,23 @@ export default tseslint.config(
       "prettier/prettier": ["error", { endOfLine: "auto" }],
     },
   },
+  {
+    // Test files assert on untyped payloads (supertest res.body, raw SQL rows,
+    // private members reached through 'as any' spies). Type-unsafe member
+    // access is expected there; production code keeps the strict rules.
+    files: [
+      '**/*.spec.ts',
+      '**/*.integration-spec.ts',
+      '**/*.e2e-spec.ts',
+      'src/test/**/*.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      // expect(mock.method) references jest mocks, not real unbound methods
+      '@typescript-eslint/unbound-method': 'off',
+    },
+  },
 );
