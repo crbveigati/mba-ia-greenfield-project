@@ -68,6 +68,10 @@ describe('FfmpegService (integration: real ffmpeg + MinIO)', () => {
   it('should raise InvalidMediaError for a file that is not a video', async () => {
     const url = await storeAndSign(Buffer.from('definitely not a video'));
 
-    await expect(ffmpeg.probe(url)).rejects.toBeInstanceOf(InvalidMediaError);
+    const error = await ffmpeg.probe(url).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(InvalidMediaError);
+    expect((error as Error).message).toContain('<source>');
+    expect((error as Error).message).not.toContain('X-Amz-Signature');
   });
 });

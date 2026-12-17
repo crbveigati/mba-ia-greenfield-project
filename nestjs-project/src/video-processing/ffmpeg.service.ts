@@ -69,7 +69,13 @@ export class FfmpegService {
 
   private assertSuccess(tool: string, result: RunResult): void {
     if (result.code === 0) return;
-    const detail = result.stderr.trim().split('\n').slice(-3).join(' | ');
+    // Never leak the presigned source URL (it carries a signature).
+    const detail = result.stderr
+      .replace(/https?:\/\/\S+/g, '<source>')
+      .trim()
+      .split('\n')
+      .slice(-3)
+      .join(' | ');
     if (INVALID_MEDIA_PATTERN.test(result.stderr)) {
       throw new InvalidMediaError(`${tool}: ${detail}`);
     }
