@@ -13,7 +13,10 @@ export default registerAs('video', () => ({
     process.env.VIDEO_PLAYBACK_URL_TTL_SECONDS || '3600',
     10,
   ),
-  processingAttempts: parseInt(process.env.VIDEO_PROCESSING_ATTEMPTS || '3', 10),
+  processingAttempts: parseInt(
+    process.env.VIDEO_PROCESSING_ATTEMPTS || '3',
+    10,
+  ),
   processingBackoffMs: parseInt(
     process.env.VIDEO_PROCESSING_BACKOFF_MS || '5000',
     10,
