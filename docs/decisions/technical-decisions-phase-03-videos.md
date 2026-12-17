@@ -50,6 +50,7 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A (BullMQ on Redis)** — it is the queue the NestJS documentation integrates natively, it already provides every behaviour Phase 03 needs (retries with backoff, non-retryable failures, job de-duplication by `jobId`, workers in a separate process) and it keeps the queue as an explicit container, matching the target architecture. Redis is a cheap addition to Compose.
 
 **Decision:** A (BullMQ on Redis)
+**Libraries:** `@nestjs/bullmq@^12.0.2`, `bullmq@^6.7.15`, `ioredis@^5.11.1` (ioredis 6 conflicts with the optional peer of typeorm 0.3.28)
 
 ---
 
@@ -83,6 +84,8 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A (S3 multipart with presigned part URLs)** — it is the only option that both reaches 10GB and keeps the API out of the data path. Part size is configurable (default 100 MiB, within the 5 MiB–5 GiB range; 10 GiB / 100 MiB ≈ 103 parts, far below 10,000). Presigned URLs are signed with a public endpoint (`S3_PUBLIC_ENDPOINT`) separate from the in-network endpoint (`S3_ENDPOINT`) used by the API and worker.
 
 **Decision:** A (S3 multipart with presigned part URLs)
+**Libraries:** `@aws-sdk/client-s3@^3.1192.0`, `@aws-sdk/s3-request-presigner@^3.1192.0`
+**Revisions:** 2026-12-16 (plan-resolve, AMB-1 / ICC-1) — the limit is **10 GiB = 10,737,418,240 bytes**, a product constant (`VIDEO_MAX_FILE_SIZE_BYTES` in `videos.constants.ts`), enforced on the declared `fileSize` at upload start and on the stored object size (must equal the declared size) at completion. `S3_ENDPOINT` (`http://minio:9000`) keeps the Compose-service-name rule for server-side calls; `S3_PUBLIC_ENDPOINT` (default `http://localhost:9000`) is used only to sign URLs handed to clients. Tests run inside the `nestjs-api` container and therefore sign with the in-network endpoint (set by the Jest setup file).
 
 ---
 
@@ -108,6 +111,7 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A (API completion endpoint)** — it keeps the processing trigger inside the application, portable between MinIO and S3, and lets the API validate the result before enqueueing. Cleanup of abandoned drafts is noted as a deferred concern.
 
 **Decision:** A (API completion endpoint)
+**Libraries:** `@aws-sdk/client-s3@^3.1192.0`
 
 ---
 
@@ -141,6 +145,8 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A (separate service, same codebase)** — matches the target architecture's Video Worker container, isolates CPU work from the API and reuses the existing domain code with dependency injection.
 
 **Decision:** A (separate service, same codebase)
+**Libraries:** `@nestjs/bullmq@^12.0.2`
+**Revisions:** 2026-12-16 (plan-resolve, DG-2) — queue keys use a configurable BullMQ `prefix` (`QUEUE_PREFIX`, default `streamtube`); the Jest setup sets `streamtube-test` and a test bucket so the long-running `video-worker` never consumes test jobs. E2E tests boot the worker module in-process to process their own jobs.
 
 ---
 
@@ -170,6 +176,7 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A (direct binaries over a presigned URL)** — no deprecated wrapper, no 10GB local copy. Thumbnail frame: taken at 10% of the duration (avoids black first frames; `0s` when duration is unknown), JPEG, width capped at 1280 px keeping aspect ratio. A file without a video stream is a non-retryable failure.
 
 **Decision:** A (direct binaries over a presigned URL)
+**Libraries:** `ffmpeg` / `ffprobe` (Debian package in `Dockerfile.dev`)
 
 ---
 
@@ -232,6 +239,8 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A (presigned redirect + native Range)** — streaming and download without routing bytes through the API, aligned with the target architecture. HLS stays a possible future evolution.
 
 **Decision:** A (presigned redirect + native Range)
+**Libraries:** `@aws-sdk/s3-request-presigner@^3.1192.0`
+**Revisions:** 2026-12-16 (plan-resolve, AMB-2) — in Phase 03 the playback routes (`GET /watch/:slug`, `/stream`, `/download`, `/thumbnail`) are `@Public()` and serve only videos in `ready`; any other status or unknown slug returns 404 `VIDEO_NOT_FOUND`. The owner sees every status through the authenticated `GET /videos/:id`. Visibility (público/unlisted) and publication will gate these routes in Fase 04.
 
 ---
 
@@ -257,6 +266,7 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A** — simplest model that satisfies "rascunho → processando → pronto/erro" and keeps retries in the queue layer. Abandoned drafts can be aborted by the owner (`DELETE` of the upload); automatic cleanup is deferred.
 
 **Decision:** A (status enum + BullMQ retries)
+**Libraries:** `bullmq@^6.7.15`
 
 ---
 
@@ -282,6 +292,7 @@ _Process note:_ this research was executed by Grok Bot following `.claude/skills
 **Recommendation:** **Option A** — minimal moving parts, private by default, reproducible. In production the same code points to AWS S3 by changing `S3_ENDPOINT`/credentials.
 
 **Decision:** A (single private bucket, app-ensured, pinned community MinIO image)
+**Libraries:** `@aws-sdk/client-s3@^3.1192.0`
 
 ---
 

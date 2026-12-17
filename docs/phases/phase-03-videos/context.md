@@ -45,15 +45,15 @@ sources_mtime:
 
 | Ref | Source | Scope | Topic | Status | Decision | Libraries |
 |-----|--------|-------|-------|--------|----------|-----------|
-| phase-03-videos/TD-01 | technical-decisions-phase-03-videos.md | Backend | Message Queue Technology | decided | A (BullMQ on Redis) | @nestjs/bullmq, bullmq, ioredis |
-| phase-03-videos/TD-02 | technical-decisions-phase-03-videos.md | Backend | Upload Strategy for Files up to 10GB | decided | A (S3 multipart with presigned part URLs) | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner |
-| phase-03-videos/TD-03 | technical-decisions-phase-03-videos.md | Backend | Upload Completion Signal | decided | A (API completion endpoint) | @aws-sdk/client-s3 |
-| phase-03-videos/TD-04 | technical-decisions-phase-03-videos.md | Backend | Video Worker Runtime and Deployment | decided | A (separate service, same codebase) | @nestjs/bullmq |
+| phase-03-videos/TD-01 | technical-decisions-phase-03-videos.md | Backend | Message Queue Technology | decided | A (BullMQ on Redis) | @nestjs/bullmq@^12.0.2, bullmq@^6.7.15, ioredis@^5.11.1 |
+| phase-03-videos/TD-02 | technical-decisions-phase-03-videos.md | Backend | Upload Strategy for Files up to 10GB | decided | A (S3 multipart with presigned part URLs) | @aws-sdk/client-s3@^3.1192.0, @aws-sdk/s3-request-presigner@^3.1192.0 |
+| phase-03-videos/TD-03 | technical-decisions-phase-03-videos.md | Backend | Upload Completion Signal | decided | A (API completion endpoint) | @aws-sdk/client-s3@^3.1192.0 |
+| phase-03-videos/TD-04 | technical-decisions-phase-03-videos.md | Backend | Video Worker Runtime and Deployment | decided | A (separate service, same codebase) | @nestjs/bullmq@^12.0.2 |
 | phase-03-videos/TD-05 | technical-decisions-phase-03-videos.md | Backend | Media Probing and Thumbnail Tooling | decided | A (direct binaries over a presigned URL) | ffmpeg/ffprobe (Debian package) |
 | phase-03-videos/TD-06 | technical-decisions-phase-03-videos.md | Backend | Unique Public URL Identifier | decided | A (random base64url slug + unique constraint) | — |
-| phase-03-videos/TD-07 | technical-decisions-phase-03-videos.md | Backend | Streaming and Download Delivery | decided | A (presigned redirect + native Range) | @aws-sdk/s3-request-presigner |
-| phase-03-videos/TD-08 | technical-decisions-phase-03-videos.md | Backend | Video Status Lifecycle and Failure Handling | decided | A (status enum + BullMQ retries) | bullmq |
-| phase-03-videos/TD-09 | technical-decisions-phase-03-videos.md | Backend | Object Storage Layout, Provisioning and Local Image | decided | A (single private bucket, app-ensured, pinned community MinIO image) | @aws-sdk/client-s3 |
+| phase-03-videos/TD-07 | technical-decisions-phase-03-videos.md | Backend | Streaming and Download Delivery | decided | A (presigned redirect + native Range) | @aws-sdk/s3-request-presigner@^3.1192.0 |
+| phase-03-videos/TD-08 | technical-decisions-phase-03-videos.md | Backend | Video Status Lifecycle and Failure Handling | decided | A (status enum + BullMQ retries) | bullmq@^6.7.15 |
+| phase-03-videos/TD-09 | technical-decisions-phase-03-videos.md | Backend | Object Storage Layout, Provisioning and Local Image | decided | A (single private bucket, app-ensured, pinned community MinIO image) | @aws-sdk/client-s3@^3.1192.0 |
 
 _Source files:_
 
@@ -79,25 +79,29 @@ _Source files:_
 
 **Recommendation:** Option A (BullMQ on Redis) — it is the queue the NestJS documentation integrates natively, it already provides every behaviour Phase 03 needs (retries with backoff, non-retryable failures, job de-duplication by `jobId`, workers in a separate process) and it keeps the queue as an explicit container, matching the target architecture.
 
-**Libraries:** `@nestjs/bullmq`, `bullmq`, `ioredis`
+**Libraries:** `@nestjs/bullmq@^12.0.2`, `bullmq@^6.7.15`, `ioredis@^5.11.1`
 
 ### phase-03-videos/TD-02
 
 **Recommendation:** Option A (S3 multipart with presigned part URLs) — the only option that both reaches 10GB and keeps the API out of the data path. Part size configurable (default 100 MiB). Presigned URLs signed with a public endpoint (`S3_PUBLIC_ENDPOINT`) separate from the in-network endpoint (`S3_ENDPOINT`).
 
-**Libraries:** `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`
+**Libraries:** `@aws-sdk/client-s3@^3.1192.0`, `@aws-sdk/s3-request-presigner@^3.1192.0`
+
+**Revisions:** 2026-12-16 — limit is 10 GiB (10,737,418,240 bytes) checked at start and completion; `S3_PUBLIC_ENDPOINT` only for signing client URLs (AMB-1, ICC-1).
 
 ### phase-03-videos/TD-03
 
 **Recommendation:** Option A (API completion endpoint) — keeps the processing trigger inside the application, portable between MinIO and S3; the API validates ownership and stored size before enqueueing.
 
-**Libraries:** `@aws-sdk/client-s3`
+**Libraries:** `@aws-sdk/client-s3@^3.1192.0`
 
 ### phase-03-videos/TD-04
 
 **Recommendation:** Option A (separate service, same codebase) — `src/worker.ts` boots a standalone Nest application context; Compose runs it as `video-worker` from the same image as the API (dev image gains `ffmpeg`).
 
-**Libraries:** `@nestjs/bullmq`
+**Libraries:** `@nestjs/bullmq@^12.0.2`
+
+**Revisions:** 2026-12-16 — `QUEUE_PREFIX` isolates test queues; e2e boots the worker in-process (DG-2).
 
 ### phase-03-videos/TD-05
 
@@ -115,19 +119,21 @@ _Source files:_
 
 **Recommendation:** Option A (302 to short-lived presigned GET URL; storage serves Range/206 natively; download adds `ResponseContentDisposition: attachment`).
 
-**Libraries:** `@aws-sdk/s3-request-presigner`
+**Libraries:** `@aws-sdk/s3-request-presigner@^3.1192.0`
+
+**Revisions:** 2026-12-16 — playback routes are `@Public()` and serve only `ready` videos; other statuses → 404 (AMB-2).
 
 ### phase-03-videos/TD-08
 
 **Recommendation:** Option A (`draft → processing → ready | failed`; `jobId = videoId`, `attempts: 3`, exponential backoff 5 s; `UnrecoverableError` for invalid media; worker idempotent on non-`processing` videos).
 
-**Libraries:** `bullmq`
+**Libraries:** `bullmq@^6.7.15`
 
 ### phase-03-videos/TD-09
 
 **Recommendation:** Option A (single private bucket; keys `videos/{videoId}/original` and `videos/{videoId}/thumbnail.jpg`; bucket ensured on module init; image `pgsty/minio:RELEASE.2026-08-04T00-00-00Z`).
 
-**Libraries:** `@aws-sdk/client-s3`
+**Libraries:** `@aws-sdk/client-s3@^3.1192.0`
 
 ## Inherited Decisions Detail
 
@@ -177,6 +183,7 @@ _Source files:_
 - Each user owns exactly one channel (`channels.user_id` unique); channel lookup belongs to `ChannelsService`. _(from phase 02)_
 - Controllers carry `@nestjs/swagger` decorators and reference `ApiErrorEnvelope`; `openapi.json` is exported with `npm run openapi:export`. _(from phase 02 / task-openapi-docs-nestjs)_
 - Unique-handle generation retries inside a transaction with SAVEPOINTs (nickname pattern). _(from phase 02)_
+- Channel of the authenticated user is resolved through `ChannelsService.findByUserId` (added in this phase, owned by `ChannelsModule`; DG-1).
 
 ## Inherited Deferred Capabilities
 
