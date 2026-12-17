@@ -98,6 +98,7 @@
     "setupFiles": [
       "<rootDir>/test/setup-env.ts"
     ],
-    "forceExit": true
+    "forceExit": true,
+    "maxWorkers": 1
   }
 }
