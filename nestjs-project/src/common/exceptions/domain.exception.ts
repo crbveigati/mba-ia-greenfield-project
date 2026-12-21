@@ -48,3 +48,35 @@ export class TokenReuseDetectedException extends DomainException {
     );
   }
 }
+
+export class ChannelNotFoundException extends DomainException {
+  constructor() {
+    super('CHANNEL_NOT_FOUND', 404, 'Channel not found for the current user');
+  }
+}
+
+export class VideoNotFoundException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_FOUND', 404, 'Video not found');
+  }
+}
+
+export class VideoUploadNotInProgressException extends DomainException {
+  constructor() {
+    super(
+      'VIDEO_UPLOAD_NOT_IN_PROGRESS',
+      409,
+      'Video upload is not in progress',
+    );
+  }
+}
+
+export class VideoUploadInvalidException extends DomainException {
+  constructor() {
+    super(
+      'VIDEO_UPLOAD_INVALID',
+      422,
+      'Uploaded file does not match the declared upload',
+    );
+  }
+}

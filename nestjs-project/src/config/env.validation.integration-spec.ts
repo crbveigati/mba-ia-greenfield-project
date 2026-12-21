@@ -6,6 +6,8 @@ const requiredEnv = {
   DB_NAME: 'db',
   JWT_SECRET: 'secret',
   JWT_REFRESH_SECRET: 'refresh-secret',
+  S3_ACCESS_KEY: 'access',
+  S3_SECRET_KEY: 'secret-key',
 };
 
 const validate = (env: Record<string, string>) =>
@@ -35,5 +37,32 @@ describe('envValidationSchema — SWAGGER_ENABLED', () => {
     const { value, error } = validate({});
     expect(error).toBeUndefined();
     expect(value.SWAGGER_ENABLED).toBe('false');
+  });
+});
+
+describe('envValidationSchema — Phase 03 storage/queue/video', () => {
+  it('should require S3_ACCESS_KEY and S3_SECRET_KEY', () => {
+    const { error } = envValidationSchema.validate(
+      { ...requiredEnv, S3_ACCESS_KEY: undefined, S3_SECRET_KEY: undefined },
+      { allowUnknown: true, abortEarly: false },
+    );
+    expect(error).toBeDefined();
+    expect(error!.message).toContain('S3_ACCESS_KEY');
+    expect(error!.message).toContain('S3_SECRET_KEY');
+  });
+
+  it('should apply Compose-service defaults for storage and queue', () => {
+    const { value, error } = validate({});
+    expect(error).toBeUndefined();
+    expect(value.S3_ENDPOINT).toBe('http://minio:9000');
+    expect(value.REDIS_HOST).toBe('redis');
+    expect(value.REDIS_PORT).toBe(6379);
+    expect(value.VIDEO_UPLOAD_PART_SIZE_BYTES).toBe(104857600);
+  });
+
+  it('should reject a multipart part size below the 5 MiB S3 minimum', () => {
+    const { error } = validate({ VIDEO_UPLOAD_PART_SIZE_BYTES: '1048576' });
+    expect(error).toBeDefined();
+    expect(error!.message).toContain('VIDEO_UPLOAD_PART_SIZE_BYTES');
   });
 });
