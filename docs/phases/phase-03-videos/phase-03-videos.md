@@ -357,15 +357,15 @@ Linearized implementation order: SI-03.1 → SI-03.2, SI-03.3 (parallel) → SI-
 
 ## Deliverables
 
-- [ ] MinIO, Redis and `video-worker` services in `nestjs-project/compose.yaml`, FFmpeg in the dev image
-- [ ] `StorageModule` with presigned multipart upload, presigned GET and bucket provisioning
-- [ ] `videos` table (migration `CreateVideos`) linked to `channels`
-- [ ] `POST /videos` pre-registers a draft and returns presigned part URLs (up to 10 GiB, API never receives the file)
-- [ ] Upload completion with size verification, enqueue of `process-video`, abort and owner read
-- [ ] Worker extracts duration/metadata with ffprobe and a JPEG thumbnail with ffmpeg; status `draft → processing → ready | failed`
-- [ ] Unique 11-char slug per video and public `/watch/:slug` routes for metadata, streaming (Range/206), download and thumbnail
-- [ ] `openapi.json` regenerated; `CLAUDE.md` files updated with the videos section
-- [ ] All tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
-- [ ] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
-- [ ] `docker compose exec nestjs-api npx tsc --noEmit` exits 0
-- [ ] `docker compose exec nestjs-api npm run lint` passes
+- [x] MinIO, Redis and `video-worker` services in `nestjs-project/compose.yaml`, FFmpeg in the dev image
+- [x] `StorageModule` with presigned multipart upload, presigned GET and bucket provisioning
+- [x] `videos` table (migration `CreateVideos`) linked to `channels`
+- [x] `POST /videos` pre-registers a draft and returns presigned part URLs (up to 10 GiB, API never receives the file)
+- [x] Upload completion with size verification, enqueue of `process-video`, abort and owner read
+- [x] Worker extracts duration/metadata with ffprobe and a JPEG thumbnail with ffmpeg; status `draft → processing → ready | failed`
+- [x] Unique 11-char slug per video and public `/watch/:slug` routes for metadata, streaming (Range/206), download and thumbnail
+- [x] `openapi.json` regenerated; `CLAUDE.md` files updated with the videos section
+- [x] All tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
+- [x] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
+- [x] `docker compose exec nestjs-api npx tsc --noEmit` exits 0
+- [x] `docker compose exec nestjs-api npm run lint` passes

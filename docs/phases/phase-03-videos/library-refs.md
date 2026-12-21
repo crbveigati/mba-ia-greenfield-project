@@ -1,7 +1,7 @@
 ---
 libs:
   "@nestjs/bullmq":
-    version: "^12.0.2"
+    version: "^11.0.5"
     context7_id: "n/a — https://docs.nestjs.com/techniques/queues"
     fetched_at: "2026-12-16T22:40:00-03:00"
   bullmq:
@@ -32,7 +32,7 @@ Distilled docs for the libraries decided in this phase. The Claude Code workflow
 
 **Source:** NestJS docs "Queues" (BullMQ section); BullMQ guide. Maps to `phase-03-videos/TD-01`, `TD-04`, `TD-08`.
 
-- Install: `npm install --save @nestjs/bullmq bullmq ioredis`. `@nestjs/bullmq@12.0.2` declares peers `bullmq ^3 || ^4 || ^5 || ^6` and `@nestjs/core ^10 || ^11 || ^12` → compatible with the project's NestJS 11.
+- Install: `npm install --save @nestjs/bullmq@^11.0.5 bullmq ioredis@^5.11.1`. Originally tested with `@nestjs/bullmq@12.0.2`, which ships ESM-only and fails under Jest (CommonJS) with `SyntaxError: Unexpected token 'export'`. Pinned to **`@nestjs/bullmq@^11.0.5`** (CommonJS build, peers `bullmq ^3 || ^4 || ^5 || ^6` and `@nestjs/core ^10 || ^11`) during SI-03.4.
 - Root config: `BullModule.forRootAsync({ inject: [...], useFactory: () => ({ connection: { host, port }, prefix }) })`. `prefix` (default `bull`) namespaces every Redis key — used here to isolate test queues.
 - Producer: `BullModule.registerQueue({ name })` in the feature module; inject with `@InjectQueue(name) queue: Queue`; `queue.add(jobName, data, { jobId, attempts, backoff: { type: 'exponential', delay }, removeOnComplete, removeOnFail })`.
 - Consumer: class decorated with `@Processor(name)` extending `WorkerHost` and implementing `process(job)`; BullMQ has no per-name handlers, so switch on `job.name`. Worker events with `@OnWorkerEvent('failed')` inside the processor class.
